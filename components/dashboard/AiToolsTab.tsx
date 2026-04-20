@@ -31,10 +31,10 @@ export default function AiToolsTab() {
       let res;
       switch (tool) {
         case "ask":
-          res = await axiosInstance.post("/Ai/ask", { prompt });
+          res = await axiosInstance.post("/api/Ai/ask", { prompt });
           break;
         case "cv":
-          res = await axiosInstance.post("/Ai/analyze-cv", { 
+          res = await axiosInstance.post("/api/Ai/analyze-cv", { 
             userId: parseInt(userId as string) || null, 
             cvText,
             applyToProfile: false,
@@ -47,17 +47,17 @@ export default function AiToolsTab() {
             setIsLoading(false);
             return;
           }
-          res = await axiosInstance.get(`/Ai/skill-gap/${userId}/${jobId}`);
+          res = await axiosInstance.get(`/api/Ai/skill-gap/${userId}/${jobId}`);
           break;
         case "improve":
-          res = await axiosInstance.post("/Ai/improve-job", {
+          res = await axiosInstance.post("/api/Ai/improve-job", {
             title: jobTitle,
             description: jobDesc,
             applyToJob: false
           });
           break;
         case "coverletter":
-          res = await axiosInstance.post("/Ai/draft-cover-letter", {
+          res = await axiosInstance.post("/api/Ai/draft-cover-letter", {
             userId: parseInt(userId as string),
             jobId: parseInt(jobId as string),
             tone,
@@ -65,7 +65,7 @@ export default function AiToolsTab() {
           });
           break;
         case "message":
-          res = await axiosInstance.post("/Ai/draft-message", {
+          res = await axiosInstance.post("/api/Ai/draft-message", {
             userId: parseInt(userId as string),
             jobId: jobId ? parseInt(jobId as string) : null,
             recipientName,

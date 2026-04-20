@@ -39,9 +39,9 @@ function ProfilePage() {
     try {
       setLoading(true);
       const [settingsRes, postsRes, profileRes] = await Promise.all([
-        axiosInstance.get("/UserSettings/me"),
-        axiosInstance.get("/Post"),
-        axiosInstance.get(`/UserProfile/by-user/${user.id}`).catch(() => ({ data: { data: null } }))
+        axiosInstance.get("/api/UserSettings/me"),
+        axiosInstance.get("/api/Post"),
+        axiosInstance.get(`/api/UserProfile/by-user/${user.id}`).catch(() => ({ data: { data: null } }))
       ]);
 
       if (settingsRes.data?.data) {
@@ -70,7 +70,7 @@ function ProfilePage() {
   const handleUpdateSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const settingsPromise = axiosInstance.put("/UserSettings/me", {
+      const settingsPromise = axiosInstance.put("/api/UserSettings/me", {
         theme: settings.theme,
         brandColor: settings.brandColor,
         emailNotifications: settings.emailNotifications,
@@ -81,7 +81,7 @@ function ProfilePage() {
       if (profileId) {
         const [firstName, ...lastNameParts] = settings.fullName.split(" ");
         const lastName = lastNameParts.join(" ");
-        await axiosInstance.put(`/UserProfile/${profileId}`, {
+        await axiosInstance.put(`/api/UserProfile/${profileId}`, {
           firstName,
           lastName,
           headline: "Member",

@@ -17,7 +17,7 @@ const processQueue = (error: any, token: string | null = null) => {
 };
 
 const axiosInstance: AxiosInstance = axios.create({
-  baseURL: API_URL,
+  baseURL: "",
   headers: {
     "Content-Type": "application/json",
   },
@@ -105,7 +105,7 @@ axiosInstance.interceptors.response.use(
 // Public axios instance — no auth headers attached.
 // Use this for endpoints that should be accessible to everyone (e.g. GET /Post/feed).
 const publicAxiosInstance: AxiosInstance = axios.create({
-  baseURL: API_URL,
+  baseURL: "",
   headers: {
     "Content-Type": "application/json",
   },

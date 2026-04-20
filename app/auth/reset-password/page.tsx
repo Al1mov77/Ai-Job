@@ -50,7 +50,7 @@ function ResetPasswordContent() {
 
     setIsLoading(true);
     try {
-      await axiosInstance.post("/Auth/reset-password", {
+      await axiosInstance.post("/api/Auth/reset-password", {
         email,
         token,
         newPassword: password

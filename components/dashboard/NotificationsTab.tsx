@@ -10,7 +10,7 @@ export default function NotificationsTab() {
 
   const { data: notifications, isLoading } = useQuery({
     queryKey: ['notifications', user?.id],
-    queryFn: () => axiosInstance.get(`/Notification/by-user/${user?.id}`).then(r => r.data?.data || []),
+    queryFn: () => axiosInstance.get(`/api/Notification/by-user/${user?.id}`).then(r => r.data?.data || []),
     enabled: !!user?.id
   });
 
@@ -29,7 +29,7 @@ export default function NotificationsTab() {
 
   const respondToConnection = async (connectionId: number, status: 'Accepted' | 'Declined') => {
     try {
-      await axiosInstance.put(`/Connection/${connectionId}/respond`, { status });
+      await axiosInstance.put(`/api/Connection/${connectionId}/respond`, { status });
       toast.success(`Connection ${status.toLowerCase()}!`);
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to update connection status.");

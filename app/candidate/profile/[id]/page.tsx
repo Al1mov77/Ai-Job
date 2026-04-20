@@ -67,9 +67,9 @@ export default function ProfilePage() {
     queryKey: ["profile", userId],
     queryFn: async () => {
       const [profileRes, skillsRes, expRes] = await Promise.all([
-        axiosInstance.get(`/UserProfile/by-user/${userId}`).catch(e => ({ data: { data: null } })),
-        axiosInstance.get(`/UserSkill/by-user/${userId}`).catch(e => ({ data: { data: [] } })),
-        axiosInstance.get(`/UserExperience/by-user/${userId}`).catch(e => ({ data: { data: [] } })),
+        axiosInstance.get(`/api/UserProfile/by-user/${userId}`).catch(e => ({ data: { data: null } })),
+        axiosInstance.get(`/api/UserSkill/by-user/${userId}`).catch(e => ({ data: { data: [] } })),
+        axiosInstance.get(`/api/UserExperience/by-user/${userId}`).catch(e => ({ data: { data: [] } })),
       ]);
 
       const info = profileRes.data?.data || {
@@ -92,13 +92,13 @@ export default function ProfilePage() {
 
   const { data: userPosts } = useQuery({
     queryKey: ["userPosts", userId],
-    queryFn: () => axiosInstance.get('/Post').then(r => r.data?.data?.filter((p: any) => p.userId === userId) || []),
+    queryFn: () => axiosInstance.get('/api/Post').then(r => r.data?.data?.filter((p: any) => p.userId === userId) || []),
     enabled: !!userId,
   });
 
   const { data: connections } = useQuery({
     queryKey: ["userConnections"],
-    queryFn: () => axiosInstance.get('/Connection/all').then(r => r.data?.data || []),
+    queryFn: () => axiosInstance.get('/api/Connection/all').then(r => r.data?.data || []),
     enabled: isLoggedIn,
   });
 
@@ -116,7 +116,7 @@ export default function ProfilePage() {
     }
     setIsFollowing(true);
     try {
-      await axiosInstance.post(`/Connection/send/${userId}`);
+      await axiosInstance.post(`/api/Connection/send/${userId}`);
       toast.success(`Connection request sent to ${profile?.firstName}!`);
     } catch (err: any) {
       toast.error(err.response?.data?.message || "Failed to send connection request.");

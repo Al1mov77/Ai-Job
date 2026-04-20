@@ -53,8 +53,8 @@ export default function MessagesTab() {
 
   const fetchUsers = async () => {
     try {
-      const res = await axiosInstance.get("/User/directory");
-      setUsers(res.data?.data || []);
+      const res = await axiosInstance.get("/api/User/directory");
+      setUsers(res.data?.data || res.data || []);
     } catch (err) {
       console.error("Failed to fetch users:", err);
     }

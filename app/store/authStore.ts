@@ -37,7 +37,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await axiosInstance.post<AuthResponse>(
-        "/Auth/login",
+        "/api/Auth/login",
         credentials
       );
 
@@ -70,17 +70,28 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   register: async (data: RegisterRequest) => {
     set({ isLoading: true, error: null });
     try {
-      const response = await axiosInstance.post("/Auth/register", data);
+      const response = await axiosInstance.post("/api/Auth/register", data);
       set({ isLoading: false });
       return response.data;
     } catch (err: any) {
-      console.error("Register error details:", {
+      console.error("Full Registration Error:", err);
+      
+      const errorDetails = {
         status: err.response?.status,
+        statusText: err.response?.statusText,
         data: err.response?.data,
         message: err.message,
-      });
+        config: err.config?.url
+      };
+      
+      console.error("Register error details (stringified):", JSON.stringify(errorDetails, null, 2));
+      
       const errorMessage =
-        err.response?.data?.message || err.message || "Registration failed";
+        err.response?.data?.message || 
+        err.response?.data?.description?.[0] ||
+        err.message || 
+        "Registration failed";
+        
       set({
         error: { message: errorMessage },
         isLoading: false,
@@ -94,7 +105,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     try {
       const refreshToken = get().refreshToken;
       if (refreshToken) {
-        await axiosInstance.post("/Auth/logout", { refreshToken });
+        await axiosInstance.post("/api/Auth/logout", { refreshToken });
       }
     } catch (err) {} finally {
       localStorage.removeItem("accessToken");

@@ -36,7 +36,7 @@ export function withProtectedRoute<P extends object>(
       }, 50);
 
       return () => clearTimeout(timer);
-    });
+    }, [router, allowedRole]);
 
     if (isLoading) {
       return (

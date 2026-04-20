@@ -32,6 +32,10 @@ export default function RegisterPage() {
       newErrors.email = "Invalid email address";
     }
 
+    if (!formData.phoneNumber || formData.phoneNumber.trim().length < 5) {
+      newErrors.phoneNumber = "Phone number is required";
+    }
+
     if (formData.password.length < 8) {
       newErrors.password = "Password must be at least 8 characters";
     }
@@ -169,7 +173,7 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-sm font-medium mb-1">
-                Phone Number (Optional)
+                Phone Number
               </label>
               <input
                 type="tel"
@@ -179,6 +183,9 @@ export default function RegisterPage() {
                 placeholder="+1 (555) 000-0000"
                 className="w-full px-4 py-2 rounded-md bg-white/5 border border-white/10 outline-none focus:border-blue-500 text-white placeholder-gray-500 text-sm"
               />
+              {errors.phoneNumber && (
+                <p className="text-red-500 text-xs mt-1">{errors.phoneNumber}</p>
+              )}
             </div>
 
             {error && (

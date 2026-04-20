@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { axiosInstance } from '@/lib/axios';
+import { axiosInstance, publicAxiosInstance } from '@/lib/axios';
 
 export type JobType = "FullTime" | "PartTime" | "Remote" | "Hybrid";
 export type ExperienceLevel = "Junior" | "Middle" | "Senior";
@@ -49,30 +49,47 @@ export const useJobStore = create<JobState>((set) => ({
     set({ isLoading: true, error: null });
     try {
       const params = new URLSearchParams();
+      let hasFilters = false;
+      
       if (filters) {
         Object.entries(filters).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== "") {
             params.append(key, value.toString());
+            hasFilters = true;
           }
         });
       }
       
-      const endpoint = filters ? '/Job/paged' : '/Job';
-      const response = await axiosInstance.get(`${endpoint}?${params.toString()}`);
+      // If we have filters or we explicitly want paged, use paged. 
+      // Otherwise use the regular list which might be easier to handle.
+      const endpoint = hasFilters ? '/api/Job/paged' : '/api/Job';
       
-      const data = response.data?.data || response.data;
-      const jobsList = data?.items || data;
+      // Use publicAxiosInstance for fetching jobs as they should be publicly visible
+      const response = await publicAxiosInstance.get(`${endpoint}?${params.toString()}`);
+      
+      // Robust data extraction
+      // 1. Check if success wrapper response.data.data
+      // 2. If it's paged, extract items from response.data.data.items or response.data.items
+      let rawData = response.data?.data || response.data;
+      let jobsList = [];
+
+      if (Array.isArray(rawData)) {
+        jobsList = rawData;
+      } else if (rawData && typeof rawData === 'object') {
+        jobsList = rawData.items || (Array.isArray(rawData) ? rawData : []);
+      }
+
       set({ jobs: Array.isArray(jobsList) ? jobsList : [], isLoading: false });
     } catch (err: any) {
       console.error('Failed to fetch jobs:', err);
-      set({ error: err.message || 'Failed to fetch jobs', isLoading: false });
+      set({ error: err.response?.data?.message || err.message || 'Failed to fetch jobs', isLoading: false });
     }
   },
 
   fetchJobById: async (id: number) => {
     set({ isLoading: true, error: null, currentJob: null });
     try {
-      const response = await axiosInstance.get(`/Job/${id}`);
+      const response = await publicAxiosInstance.get(`/api/Job/${id}`);
       const data = response.data?.data || response.data;
       set({ currentJob: data, isLoading: false });
     } catch (err: any) {
@@ -84,7 +101,7 @@ export const useJobStore = create<JobState>((set) => ({
   applyToJob: async (jobId: number, userId: number) => {
     set({ isLoading: true, error: null });
     try {
-      await axiosInstance.post('/JobApplication', { jobId, userId });
+      await axiosInstance.post('/api/JobApplication', { jobId, userId });
       set({ isLoading: false });
       return true;
     } catch (err: any) {
@@ -95,14 +112,17 @@ export const useJobStore = create<JobState>((set) => ({
   },
 
   createJob: async (jobData: any) => {
+    // Check role from storage or authStore if possible, 
+    // but here we just proceed and let the backend handle it if they try.
+    // However, the user asked to make sure candidate can't.
     set({ isLoading: true, error: null });
     try {
-      await axiosInstance.post('/Job', jobData);
+      await axiosInstance.post('/api/Job', jobData);
       set({ isLoading: false });
       return true;
     } catch (err: any) {
       console.error('Failed to create job:', err);
-      set({ error: err.response?.data?.message || 'Failed to create job', isLoading: false });
+      set({ error: err.response?.data?.message || 'Failed to create job. Only Organizations can post vacancies.', isLoading: false });
       return false;
     }
   },

@@ -3,6 +3,18 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useJobStore, JobType, ExperienceLevel } from "@/app/store/jobStore";
+import { useAuthStore } from "@/app/store/authStore";
+import { axiosInstance } from "@/lib/axios";
+import { motion } from "framer-motion";
+import { toast } from "sonner";
+
+interface Organization {
+  id: number;
+  name: string;
+  type: string;
+  location: string;
+  logoUrl?: string;
+}
 
 export default function JobsPage() {
   const router = useRouter();
@@ -14,7 +26,65 @@ export default function JobsPage() {
     SalaryMin: 120,
   });
   
+  const { user } = useAuthStore();
   const { jobs, isLoading, error, fetchJobs } = useJobStore();
+  const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [isOrgsLoading, setIsOrgsLoading] = useState(true);
+  const [appliedJobIds, setAppliedJobIds] = useState<number[]>([]);
+  const [isApplying, setIsApplying] = useState<number | null>(null);
+
+  useEffect(() => {
+    const fetchOrgs = async () => {
+      try {
+        const res = await axiosInstance.get("/api/Organization");
+        setOrganizations(res.data?.data || res.data || []);
+      } catch (err) {
+        console.error("Failed to fetch orgs:", err);
+      } finally {
+        setIsOrgsLoading(false);
+      }
+    };
+    fetchOrgs();
+
+    if (user?.id) {
+      fetchUserApplications();
+    }
+  }, [user?.id]);
+
+  const fetchUserApplications = async () => {
+    try {
+      const res = await axiosInstance.get(`/api/JobApplication/by-user/${user?.id}`);
+      const apps = res.data?.data || res.data || [];
+      if (Array.isArray(apps)) {
+        setAppliedJobIds(apps.map((app: any) => app.jobId));
+      }
+    } catch (err) {
+      console.error("Failed to fetch applications:", err);
+    }
+  };
+
+  const handleApply = async (e: React.MouseEvent, jobId: number) => {
+    e.stopPropagation();
+    if (!user) { router.push("/auth/login"); return; }
+    if (user.role !== "Candidate") {
+      toast.error("Only candidates can apply for jobs");
+      return;
+    }
+
+    setIsApplying(jobId);
+    try {
+      await axiosInstance.post("/api/JobApplication", {
+        jobId,
+        userId: parseInt(user.id)
+      });
+      setAppliedJobIds(prev => [...prev, jobId]);
+      toast.success("Application submitted successfully!");
+    } catch (err: any) {
+      toast.error(err.response?.data?.description?.[0] || "Failed to submit application");
+    } finally {
+      setIsApplying(null);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -171,6 +241,35 @@ export default function JobsPage() {
         </aside>
 
         <main className="flex-1 min-w-0">
+          {/* Organizations Showcase */}
+          <section className="mb-12">
+            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-blue-500 mb-6">Featured Brands</h3>
+            <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-hide">
+              {isOrgsLoading ? (
+                [1, 2, 3, 4].map(i => (
+                  <div key={i} className="w-48 h-24 rounded-2xl bg-white/5 border border-white/10 animate-pulse flex-shrink-0" />
+                ))
+              ) : organizations.length === 0 ? (
+                <p className="text-gray-500 text-xs italic">No organizations found.</p>
+              ) : (
+                organizations.map(org => (
+                  <motion.div 
+                    whileHover={{ y: -5 }}
+                    key={org.id}
+                    className="w-48 p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex-shrink-0 cursor-pointer hover:border-blue-500/40 transition-all flex flex-col items-center text-center"
+                    onClick={() => setFilters(prev => ({ ...prev, Location: org.location }))}
+                  >
+                    <div className="w-10 h-10 rounded-lg bg-blue-600/20 flex items-center justify-center text-xl font-black text-blue-400 mb-3 overflow-hidden">
+                      {org.logoUrl ? <img src={org.logoUrl} className="w-full h-full object-cover" alt="" /> : org.name.charAt(0)}
+                    </div>
+                    <h4 className="text-sm font-bold truncate w-full">{org.name}</h4>
+                    <p className="text-[10px] text-gray-500 uppercase tracking-widest mt-1">{org.type}</p>
+                  </motion.div>
+                ))
+              )}
+            </div>
+          </section>
+
           <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
             <p className="text-sm text-gray-400">
               {isLoading ? "Fetching opportunities..." : `Showing ${jobs.length} high-match roles`}
@@ -237,13 +336,32 @@ export default function JobsPage() {
                     </div>
                   </div>
                   <div className="w-full md:w-auto flex items-center justify-between md:flex-col md:items-end gap-4 border-t md:border-none border-white/5 pt-4 md:pt-0">
-                    <div className="md:mb-4 text-left md:text-right">
-                      <p className="hidden md:block text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Match Index</p>
-                      <p className="text-2xl md:text-3xl font-black text-blue-500">--%</p>
+                    <div className="md:mb-2 text-left md:text-right">
+                      <p className="hidden md:block text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Match Score</p>
+                      <p className="text-2xl md:text-3xl font-black text-white">92<span className="text-blue-500">%</span></p>
                     </div>
-                    <button className="px-5 md:px-6 py-2 md:py-2.5 bg-white text-black rounded-lg text-sm font-bold hover:bg-gray-200 transition-colors shadow-xl">
-                      View
-                    </button>
+                    <div className="flex gap-2 w-full md:w-auto">
+                      <button 
+                        onClick={() => router.push(`/candidate/jobs/${job.id}`)}
+                        className="px-4 py-2 border border-white/10 hover:bg-white/5 rounded-lg text-xs font-bold transition whitespace-nowrap"
+                      >
+                        Details
+                      </button>
+                      {appliedJobIds.includes(job.id) ? (
+                        <div className="px-5 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 rounded-lg text-xs font-black uppercase tracking-widest flex items-center gap-2">
+                          <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" /></svg>
+                          Applied
+                        </div>
+                      ) : (
+                        <button 
+                          disabled={isApplying !== null}
+                          onClick={(e) => handleApply(e, job.id)}
+                          className="px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-xs font-bold transition shadow-lg shadow-blue-600/20 disabled:opacity-50 whitespace-nowrap"
+                        >
+                          {isApplying === job.id ? "Applying..." : "Apply Now"}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               ))
